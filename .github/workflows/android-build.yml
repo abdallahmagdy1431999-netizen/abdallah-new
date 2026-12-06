@@ -1,38 +1,22 @@
-name: Build APK v1.11
-
-on:
-  workflow_dispatch:
-  push:
-    branches: [ "main" ]
-
-jobs:
-  build-apk:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - name: Build Android APK
+- name: Build Android APK
         run: |
-          GRADLE_DIR=$(find Jundi-Ehtiyat-v1.11-FIXED-Compile -maxdepth 3 -name "gradlew" -exec dirname {} \; | head -n 1)
-          if [ -z "$GRADLE_DIR" ]; then
-            echo "لم يتم العثور على ملف gradlew داخل Jundi-Ehtiyat-v1.11-FIXED-Compile"
-            exit 1
+          ls -la Jundi-Ehtiyat-v1.11-FIXED-Compile
+          GRADLEW_PATH=$(find Jundi-Ehtiyat-v1.11-FIXED-Compile -maxdepth 6 -name "gradlew" | head -n 1)
+          if [ -n "$GRADLEW_PATH" ]; then
+            GRADLE_DIR=$(dirname "$GRADLEW_PATH")
+            echo "تم العثور على gradlew في: $GRADLE_DIR"
+            cd "$GRADLE_DIR"
+            chmod +x gradlew
+            ./gradlew assembleDebug --stacktrace
+          else
+            GRADLE_FILE=$(find Jundi-Ehtiyat-v1.11-FIXED-Compile -maxdepth 6 -name "build.gradle*" | head -n 1)
+            if [ -n "$GRADLE_FILE" ]; then
+              GRADLE_DIR=$(dirname "$GRADLE_FILE")
+              echo "لم يوجد gradlew، سيتم استخدام gradle النظام في: $GRADLE_DIR"
+              cd "$GRADLE_DIR"
+              gradle assembleDebug --stacktrace
+            else
+              echo "لم يتم العثور على مشروع Gradle داخل Jundi-Ehtiyat-v1.11-FIXED-Compile"
+              exit 1
+            fi
           fi
-          echo "تم العثور على مشروع Gradle في: $GRADLE_DIR"
-          cd "$GRADLE_DIR"
-          chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
-
-      - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Jundi-Ehtiyat-v1.11-APK
-          path: Jundi-Ehtiyat-v1.11-FIXED-Compile/**/build/outputs/apk/debug/*.apk
