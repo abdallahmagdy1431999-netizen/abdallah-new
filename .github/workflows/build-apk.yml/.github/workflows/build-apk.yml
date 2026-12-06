@@ -9,16 +9,16 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Setup Java
+      - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Gradle
+      - name: Setup Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
@@ -26,8 +26,8 @@ jobs:
       - name: Build APK
         run: |
           gradle --no-daemon \
-          -p Jundi-Ehtiyat-v1.11-FIXED-Compile/MyProgress-Android-Cloud-Build/MyProgress \
-          assembleDebug
+            -p Jundi-Ehtiyat-v1.11-FIXED-Compile/MyProgress-Android-Cloud-Build/MyProgress \
+            assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
