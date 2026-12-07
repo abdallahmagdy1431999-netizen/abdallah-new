@@ -22,34 +22,42 @@ jobs:
 
       - name: Extract v1.12 Source
         run: |
-          ZIP_FILE="Dayat-Jundi-v1.12-source.zip"
-
-          if [ ! -f "$ZIP_FILE" ]; then
-            echo "ملف مصدر الإصدار 1.12 غير موجود"
-            exit 1
-          fi
-
           mkdir -p source-v1.12
-          unzip -q "$ZIP_FILE" -d source-v1.12
+          unzip -q Dayat-Jundi-v1.12-source.zip -d source-v1.12
+          echo "Files inside v1.12:"
+          find source-v1.12 -maxdepth 4 -type f | head -80
 
-          echo "تم فك ضغط الإصدار 1.12"
+      - name: Setup Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
 
       - name: Build Android APK
         run: |
-          GRADLEW_PATH=$(find source-v1.12 -type f -name "gradlew" | head -n 1)
+          SETTINGS_FILE=$(find source-v1.12 -type f \( -name "settings.gradle" -o -name "settings.gradle.kts" \) | head -n 1)
 
-          if [ -z "$GRADLEW_PATH" ]; then
-            echo "لم يتم العثور على gradlew داخل مصدر 1.12"
-            exit 1
+          if [ -n "$SETTINGS_FILE" ]; then
+            PROJECT_DIR=$(dirname "$SETTINGS_FILE")
+          else
+            BUILD_FILE=$(find source-v1.12 -type f \( -name "build.gradle" -o -name "build.gradle.kts" \) | head -n 1)
+
+            if [ -z "$BUILD_FILE" ]; then
+              echo "لم يتم العثور على ملفات Gradle في مصدر 1.12"
+              exit 1
+            fi
+
+            PROJECT_DIR=$(dirname "$BUILD_FILE")
           fi
 
-          GRADLE_DIR=$(dirname "$GRADLEW_PATH")
+          echo "Building project from: $PROJECT_DIR"
 
-          cd "$GRADLE_DIR"
-
-          chmod +x gradlew
-
-          ./gradlew assembleDebug --stacktrace
+          if [ -f "$PROJECT_DIR/gradlew" ]; then
+            cd "$PROJECT_DIR"
+            chmod +x gradlew
+            ./gradlew assembleDebug --stacktrace
+          else
+            gradle -p "$PROJECT_DIR" assembleDebug --stacktrace
+          fi
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
