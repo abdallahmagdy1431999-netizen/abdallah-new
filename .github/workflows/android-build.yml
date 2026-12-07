@@ -1,9 +1,10 @@
-name: Build APK v1.11
+
+name: Build APK v1.12
 
 on:
   workflow_dispatch:
   push:
-    branches: [ "main" ]
+    branches: ["main"]
 
 jobs:
   build-apk:
@@ -19,31 +20,40 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Extract v1.12 Source
+        run: |
+          ZIP_FILE="Dayat-Jundi-v1.12-source.zip"
+
+          if [ ! -f "$ZIP_FILE" ]; then
+            echo "ملف مصدر الإصدار 1.12 غير موجود"
+            exit 1
+          fi
+
+          mkdir -p source-v1.12
+          unzip -q "$ZIP_FILE" -d source-v1.12
+
+          echo "تم فك ضغط الإصدار 1.12"
+
       - name: Build Android APK
         run: |
-          ls -la Jundi-Ehtiyat-v1.11-FIXED-Compile
-          GRADLEW_PATH=$(find Jundi-Ehtiyat-v1.11-FIXED-Compile -maxdepth 6 -name "gradlew" | head -n 1)
-          if [ -n "$GRADLEW_PATH" ]; then
-            GRADLE_DIR=$(dirname "$GRADLEW_PATH")
-            echo "تم العثور على gradlew في: $GRADLE_DIR"
-            cd "$GRADLE_DIR"
-            chmod +x gradlew
-            ./gradlew assembleDebug --stacktrace
-          else
-            GRADLE_FILE=$(find Jundi-Ehtiyat-v1.11-FIXED-Compile -maxdepth 6 -name "build.gradle*" | head -n 1)
-            if [ -n "$GRADLE_FILE" ]; then
-              GRADLE_DIR=$(dirname "$GRADLE_FILE")
-              echo "لم يوجد gradlew، سيتم استخدام gradle النظام في: $GRADLE_DIR"
-              cd "$GRADLE_DIR"
-              gradle assembleDebug --stacktrace
-            else
-              echo "لم يتم العثور على مشروع Gradle داخل Jundi-Ehtiyat-v1.11-FIXED-Compile"
-              exit 1
-            fi
+          GRADLEW_PATH=$(find source-v1.12 -type f -name "gradlew" | head -n 1)
+
+          if [ -z "$GRADLEW_PATH" ]; then
+            echo "لم يتم العثور على gradlew داخل مصدر 1.12"
+            exit 1
           fi
+
+          GRADLE_DIR=$(dirname "$GRADLEW_PATH")
+
+          cd "$GRADLE_DIR"
+
+          chmod +x gradlew
+
+          ./gradlew assembleDebug --stacktrace
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Jundi-Ehtiyat-v1.11-APK
-          path: Jundi-Ehtiyat-v1.11-FIXED-Compile/**/build/outputs/apk/debug/*.apk
+          name: Dayat-Jundi-v1.12-APK
+          path: source-v1.12/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
